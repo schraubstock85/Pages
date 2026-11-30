@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
+<meta name="googlebot" content="noindex, nofollow, noarchive, nosnippet">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#f4f1ea">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Advent">
+<meta name="format-detection" content="telephone=no">
+<title>Adventskalender · Familie Gröger</title>
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="preload" href="fonts/gelasio-latin.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+  body { margin: 0; background: #f4f1ea; color: #12301f; font-family: Georgia, serif; }
+  #tor { min-height: 100dvh; display: grid; place-items: center; text-align: center; padding: 24px; box-sizing: border-box; }
+  #tor p { opacity: .7; max-width: 20rem; line-height: 1.5; }
+</style>
+</head>
+<body>
+<div id="tor"><p id="tormsg">✦</p></div>
+<script>
+(async () => {
+  // Link: #<schlüssel>.<token>  – beides bleibt im Browser, nichts davon geht an GitHub
+  const K = "advent.link";
+  // „#8“ o. Ä. (geöffnetes Türchen) ist kein Link → gespeicherten Link nehmen
+  const h0 = location.hash.slice(1);
+  let gespeichert = ""; try { gespeichert = localStorage.getItem(K) || ""; } catch {}
+  const link = h0.includes(".") ? h0 : gespeichert;
+  const zu = () => { document.getElementById("tormsg").textContent = "Dieser Adventskalender öffnet sich nur mit deinem persönlichen Link."; };
+  const [k, token] = link.split(".");
+  if (!k || !token) return zu();
+  try {
+    const b64 = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
+    const key = await crypto.subtle.importKey("raw", b64(k), "AES-GCM", false, ["decrypt"]);
+    const buf = new Uint8Array(await (await fetch("app.enc?v=78a20a2aa3")).arrayBuffer());
+    const app = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: buf.slice(0, 12) }, key, buf.slice(12))));
+    const h = [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token)))].map((x) => x.toString(16).padStart(2, "0")).join("").slice(0, 24);
+    const pid = app.daten.links[h];
+    const person = pid && app.daten.personen.find((p) => p.id === pid);
+    if (!person) return zu();
+    try { localStorage.setItem(K, link); } catch {}
+    if (!h0.includes(".")) history.replaceState(null, "", "#" + link);  // für „Zum Home-Bildschirm“
+    window.ADVENT = { daten: app.daten, key, token, person };
+    const css = document.createElement("style"); css.textContent = app.css; document.head.appendChild(css);
+    document.body.innerHTML = app.html;
+    const js = document.createElement("script"); js.textContent = app.js; document.body.appendChild(js);
+  } catch (e) { zu(); }
+})();
+</script>
+</body>
+</html>
