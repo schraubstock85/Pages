@@ -39,7 +39,7 @@
   try {
     const b64 = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
     const key = await crypto.subtle.importKey("raw", b64(k), "AES-GCM", false, ["decrypt"]);
-    const buf = new Uint8Array(await (await fetch("app.enc?v=0edf7b5cda")).arrayBuffer());
+    const buf = new Uint8Array(await (await fetch("app.enc?v=e44ed0acfe")).arrayBuffer());
     const app = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: buf.slice(0, 12) }, key, buf.slice(12))));
     const h = [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token)))].map((x) => x.toString(16).padStart(2, "0")).join("").slice(0, 24);
     const pid = app.daten.links[h];
